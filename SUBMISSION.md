@@ -24,7 +24,7 @@ Answer in your own words. Where a question asks for output, paste it in a code b
 
 <!-- replace this line with your answer -->
 
-### Q4. Paste the Policy Simulator results for `sam-intern` on `ec2:RunInstances`, `s3:GetObject` on the uploads bucket and on the finance bucket. Which result confirms least privilege and which would be a finding?
+### Q4. Paste the Policy Simulator results for `sam-intern-<handle>` on `ec2:RunInstances`, `s3:GetObject` on the uploads bucket and on the finance bucket. Which result confirms least privilege and which would be a finding?
 
 **Your answer:**
 

@@ -4,22 +4,24 @@
 set -uo pipefail
 command -v aws >/dev/null || { echo "The AWS CLI is not installed. Run this in AWS CloudShell (the >_ icon in the console)." >&2; exit 1; }
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text 2>/dev/null) || { echo "No working AWS credentials. Use your admin profile, or AWS CloudShell." >&2; exit 1; }
-echo "Checking account $ACCOUNT"
+H=$(bash "$(dirname "$0")/.lab/handle.sh") || exit 1
+echo "Checking account $ACCOUNT, handle $H"
 pass=0; failn=0
 check() { local d="$1"; shift; if "$@" >/dev/null 2>&1; then echo "PASS  $d"; pass=$((pass+1)); else echo "FAIL  $d"; failn=$((failn+1)); fi; }
 no_user()   { ! aws iam get-user --user-name "$1" >/dev/null 2>&1; }
 no_group()  { ! aws iam get-group --group-name "$1" >/dev/null 2>&1; }
 no_policy() { [ -z "$(aws iam list-policies --scope Local --query "Policies[?PolicyName=='$1'].PolicyName" --output text)" ]; }
-no_buckets_with_prefix() { [ -z "$(aws s3api list-buckets --query "Buckets[?starts_with(Name, \`$1\`)].Name" --output text)" ]; }
+# your buckets are named <prefix><handle>-<4 digits>; a classmate's is not yours
+no_my_buckets() { ! aws s3api list-buckets --query "Buckets[].Name" --output text | tr '\t' '\n' | grep -Eq "^$1$H-[0-9]{4}\$"; }
 no_budget() { ! aws budgets describe-budget --account-id "$ACCOUNT" --budget-name "$1" >/dev/null 2>&1; }
 
-check "budget clippy-monthly is deleted" no_budget clippy-monthly
-check "policy clippy-deny-delete is deleted" no_policy clippy-deny-delete
-check "IAM user sam-intern is deleted" no_user sam-intern
-check "IAM group Clippy-Developers is deleted" no_group Clippy-Developers
-check "policy ClippyDeveloperPolicy is deleted" no_policy ClippyDeveloperPolicy
-check "no cost anomaly monitor named clippy-* is left" bash -c "[ -z \"\$(aws ce get-anomaly-monitors --query \"AnomalyMonitors[?starts_with(MonitorName, \\\`clippy\\\`)].MonitorName\" --output text 2>/dev/null)\" ]"
-check "no S3 bucket named clippy-* is left" no_buckets_with_prefix clippy-
+check "budget clippy-monthly-$H is deleted" no_budget clippy-monthly-$H
+check "policy clippy-deny-delete-$H is deleted" no_policy clippy-deny-delete-$H
+check "IAM user sam-intern-$H is deleted" no_user sam-intern-$H
+check "IAM group Clippy-Developers-$H is deleted" no_group Clippy-Developers-$H
+check "policy ClippyDeveloperPolicy-$H is deleted" no_policy ClippyDeveloperPolicy-$H
+check "no cost anomaly monitor clippy-$H-anomaly is left" bash -c "[ -z \"\$(aws ce get-anomaly-monitors --query \"AnomalyMonitors[?MonitorName=='clippy-$H-anomaly'].MonitorName\" --output text 2>/dev/null)\" ]"
+check "no S3 bucket clippy-uploads-$H-NNNN or clippy-finance-$H-NNNN is left" bash -c "$(declare -f no_my_buckets); H=$H; no_my_buckets clippy-uploads- && no_my_buckets clippy-finance-"
 
 echo
 if [ "$failn" -eq 0 ]; then echo "TEARDOWN VERIFIED ($pass/$pass) in account $ACCOUNT"; else echo "NOT CLEAN: $failn leftover(s). Delete them (console or CLI) and run this again."; fi

@@ -21,7 +21,9 @@ Two jobs, both console work, both about **trust**: trust in the bill and trust i
 > - Find unused permissions with **Access Advisor**
 > - Understand how an organisation limits every account with **SCPs**
 
-**Time:** 60-75 min | **Cost:** free | **You need:** an AWS account with an admin user, and the `sam-intern` user and `Clippy-Developers` group from the IAM lab (create them again quickly if you cleaned up; the policy is in that lab)
+**Time:** 60-75 min | **Cost:** free | **You need:** an AWS administrator user, and `sam-intern-<handle>`, the group `Clippy-Developers-<handle>` and its policy from the IAM lab (create them again quickly if you cleaned up; the policy is in that lab)
+
+> **One account for the whole course.** The bill, the Free Tier page and Cost Explorer show the **whole account**, so the numbers are shared by every student: read them as the real spending of a team, not of you alone. Everything you create has to carry **your handle** (your IAM user name, lowercase, up to 14 characters; run `bash .lab/handle.sh` to print it). Wherever this page says `<handle>`, use it, and never touch something that carries someone else's.
 
 > Billing pages are available to the account root user and to IAM users **only if** "IAM user and role access to Billing information" is activated. If you cannot see **Billing**, open **Account** (top right) and enable it for IAM users.
 
@@ -29,7 +31,7 @@ Two jobs, both console work, both about **trust**: trust in the bill and trust i
 
 ## Part 1 - Recon: where do I look?
 
-1. Open **Billing and Cost Management**. Find the **Free Tier** page. Which services are closest to their limit? What is the unit of each (hours, GB, requests)?
+1. Open **Billing and Cost Management**. Find the **Free Tier** page (if the account is part of an organisation it may be empty or missing: say so and use **Cost Explorer** for the rest). Which services are closest to their limit? What is the unit of each (hours, GB, requests)?
 2. Open **Cost Explorer**. If it has never been used, enable it (data takes up to 24 hours to appear). What does the default chart show?
 3. Find the **Bills** page. What does the current month's total say?
 4. In **Budgets**, are there any budgets already? Many accounts have none until the first surprise.
@@ -42,7 +44,7 @@ Two jobs, both console work, both about **trust**: trust in the bill and trust i
 
 Create a **Cost budget** (Budgets -> Create budget -> Customize -> Cost budget):
 
-- Name: `clippy-monthly`
+- Name: `clippy-monthly-<handle>`
 - Period: monthly, recurring, **fixed** amount of **$10**
 - Alert 1: **Actual** cost at **50%** of the budget
 - Alert 2: **Forecasted** cost at **100%** of the budget
@@ -59,8 +61,8 @@ Open the budget after creating it and read the **budget details** page.
 ## Part 3 - See and attribute the spend
 
 1. In **Cost Explorer**, group by **Service**, choose a daily granularity and the last 30 days. Then group by **Region** and by **Usage type**. Take note of the three ways to slice the same bill.
-2. Tags decide whether you can answer *"Which project spent this?"*. In Billing -> **Cost allocation tags**, find the tag `Project` (it only appears if some resource has it, tag any S3 bucket or IAM user with `Project=clippy` first if needed). Activate it.
-3. Tags take up to 24 hours to appear in reports. For now, open **Resource Groups & Tag Editor -> Tag Editor**, search for resources across Regions, and list the ones **without** a `Project` tag.
+2. Tags decide whether you can answer *"Which project spent this?"*. In Billing -> **Cost allocation tags**, find the tag `Project` (it only appears if some resource has it, tag any S3 bucket or IAM user with `Project=clippy` first if needed). Activate it (cost allocation tags are **account-wide**: if a classmate already activated `Project`, it shows as *Active*; just note that and carry on).
+3. Tags take up to 24 hours to appear in reports. For now, open **Resource Groups & Tag Editor -> Tag Editor**, search for resources across Regions, and list the ones tagged `student = <handle>` that are **without** a `Project` tag.
 
 > **Think** Which part of your account would be impossible to attribute if you had not tagged anything? What is a simple team rule you would put in a pull-request template to keep tags consistent?
 
@@ -70,22 +72,22 @@ Open the budget after creating it and read the **budget details** page.
 
 Open the **IAM Policy Simulator** (search for "Policy Simulator" or `policysim.aws.amazon.com`).
 
-1. Choose **Users, groups and roles -> sam-intern**.
-2. Select the services EC2 and S3, then run `ec2:RunInstances`, `s3:GetObject` and `s3:PutObject` **with a resource**: type the ARN of the uploads bucket objects (`arn:aws:s3:::clippy-uploads-XXXX/*`). Repeat with the finance bucket.
+1. Choose **Users, groups and roles -> sam-intern-<handle>**.
+2. Select the services EC2 and S3, then run `ec2:RunInstances`, `s3:GetObject` and `s3:PutObject` **with a resource**: type the ARN of the uploads bucket objects (`arn:aws:s3:::clippy-uploads-<handle>-XXXX/*`). Repeat with the finance bucket.
 3. For each row, read the result and click **Show statement** or the matched policy. Which statement allowed it, or what denied it?
 
 > **Predict** Before you run each row, write allowed or denied. How many did you get right?
 
 Save the results for your submission. Then use the simulator on a policy you write: switch to **New Simulation**, paste a small policy that allows `s3:*` on `*`, and run `s3:DeleteBucket`. What does the simulator say?
 
-> **Break it** Create a policy named `clippy-deny-delete` with a `Deny` on `s3:DeleteObject` for the uploads bucket and attach it to Sam's group. Run the simulator again for `s3:DeleteObject`. Allow and Deny are both present; which wins, and what is this rule called?
+> **Break it** Create a policy named `clippy-deny-delete-<handle>` with a `Deny` on `s3:DeleteObject` for the uploads bucket and attach it to Sam's group. Run the simulator again for `s3:DeleteObject`. Allow and Deny are both present; which wins, and what is this rule called?
 
 ---
 
 ## Part 5 - Find unused permissions: Access Advisor
 
 1. Open **IAM -> Users -> your admin user -> Access Advisor** (also called *Last accessed*). Which services show a recent access time? Which have never been used?
-2. Do the same for `sam-intern`. If they have barely used anything, what would you do with a permission that nobody has used for 90 days?
+2. Do the same for `sam-intern-<handle>`. If they have barely used anything, what would you do with a permission that nobody has used for 90 days?
 3. Open **IAM -> Credential report** (Account settings or Access reports). Download it. Find: users with a password but no MFA, access keys never used, keys older than 90 days.
 
 > **Think** Access Advisor shows *service-level* last access, with a delay. Why is this a good tool for shrinking permissions but not for proving a user *cannot* do something?
@@ -105,7 +107,7 @@ Read the AWS documentation page *"Service control policies (SCPs)"*, then answer
 ## Level up (optional)
 
 - **Budget action.** Add a budget action that attaches a deny policy to a role when the budget is exceeded. What are the risks of automatic enforcement?
-- **Cost anomaly detection.** Create a monitor in Cost Anomaly Detection for AWS services and an alert subscription. What kind of event would it catch that a fixed budget would not?
+- **Cost anomaly detection.** Create a monitor in Cost Anomaly Detection for AWS services, named exactly `clippy-<handle>-anomaly`, and an alert subscription. What kind of event would it catch that a fixed budget would not?
 - **CLI.** `aws ce get-cost-and-usage` returns the same data as Cost Explorer. Write the call that gives you the last 7 days grouped by service (`--granularity DAILY --group-by Type=DIMENSION,Key=SERVICE`).
 
 <!-- teardown:start (generated by labs.py, do not edit) -->
@@ -115,8 +117,8 @@ Resources left behind cost money, keep doors open and pollute the next lab. Remo
 
 Do this **last**, after you have pasted your `verify` output into `SUBMISSION.md` (once you tear down, the lab can no longer be verified).
 
-1. Delete the budget `clippy-monthly` (Billing -> Budgets) and any cost anomaly monitor you named `clippy-*`.
-2. Delete the deny policy you created in Part 4 (name it `clippy-deny-delete`), then `sam-intern`, the group `Clippy-Developers` and `ClippyDeveloperPolicy` if you recreated them for this lab, and any `clippy-*` bucket.
+1. Delete the budget `clippy-monthly-<handle>` (Billing -> Budgets) and the cost anomaly monitor `clippy-<handle>-anomaly` if you created one.
+2. Delete the deny policy you created in Part 4 (`clippy-deny-delete-<handle>`), then `sam-intern-<handle>`, the group `Clippy-Developers-<handle>`, `ClippyDeveloperPolicy-<handle>` and your `clippy-uploads-<handle>-...` and `clippy-finance-<handle>-...` buckets, if you recreated them for this lab. Never touch anything with another handle.
 3. Run the check with your **admin** credentials (CLI or CloudShell).
 
 Then run the proof:
@@ -138,7 +140,7 @@ Answer the questions in `SUBMISSION.md` in **your fork** (paste output in code b
 1. Describe the budget you created: amount, scope, thresholds, and who gets the alert. Why alert on the *forecast* as well as the actual spend?
 2. In Cost Explorer, grouping by Service, what is your most expensive service this month (even if it is $0.00)? What would you expect to be expensive in a real Clippy deployment, and why?
 3. What did you have to do before the tag `Project` showed up as a grouping option in Cost Explorer, and why is it not automatic? Why does consistent tagging matter on day one?
-4. Paste the Policy Simulator results for `sam-intern` on `ec2:RunInstances`, `s3:GetObject` on the uploads bucket and on the finance bucket. Which result confirms least privilege and which would be a finding?
+4. Paste the Policy Simulator results for `sam-intern-<handle>` on `ec2:RunInstances`, `s3:GetObject` on the uploads bucket and on the finance bucket. Which result confirms least privilege and which would be a finding?
 5. Access Advisor: which services has your admin user used, and which of its permissions has it never used? What would you do with that list?
 6. What is a Service Control Policy and how does it differ from an IAM policy? Give an example of a guardrail you would apply to every account in an organisation.
 7. **Tear down.** Paste the output of `./teardown-check.sh`. It must end with **TEARDOWN VERIFIED**.
