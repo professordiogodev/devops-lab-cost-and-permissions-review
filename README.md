@@ -20,21 +20,17 @@
 
 <p align="center"><img src="assets/divider.svg" alt="" width="100%"></p>
 
+**In short:** two console jobs. First you set up a budget alert so a surprise AWS bill cannot happen, and see where money goes. Then you check, with AWS's own tools, whether the intern's permissions are really as small as you think.
+
+| You start with | You finish with |
+|----------------|-----------------|
+| a CFO worried about the bill, and the intern user and group from the IAM lab | a budget that warns before money is spent, tagged resources, and a permission check done with the Policy Simulator and Access Advisor |
+
 ## 🎬 The situation
 
 <p align="center"><img src="assets/gifs/situation.gif?v=19ceb250" width="300" alt="Usage rising toward a free-tier limit with a budget alert"></p>
 
-```text
-From    : the CFO
-To      : you
-Subject : Fwd: Your AWS free tier usage is at 85%
-
-I thought AWS was free for a year. Why am I getting e-mails about money?
-And while I have you: the investors asked whether the intern can do more
-than we think. Can you prove the intern cannot?
-```
-
-Two jobs, both console work, both about **trust**: trust in the bill and trust in the permissions. You will put guardrails in place before anyone is surprised, and then check, with AWS's own tools, that the access you handed out is the access that is needed.
+The CFO forwards an AWS e-mail ("your free tier usage is at 85%") and asks why AWS is sending e-mails about money. The investors also want to know: can the intern do more than we think? Both questions are about **trust**: in the bill and in the permissions.
 
 > [!IMPORTANT]
 > **Your mission**
