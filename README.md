@@ -99,7 +99,7 @@ Open the budget after creating it and read the **budget details** page.
 
 Open the **IAM Policy Simulator** (search for "Policy Simulator" or `policysim.aws.amazon.com`).
 
-1. Choose **Users, groups and roles -> sam-intern-<handle>**.
+1. Choose **Users, groups and roles ->** `sam-intern-<handle>`.
 2. Select the services EC2 and S3, then run `ec2:RunInstances`, `s3:GetObject` and `s3:PutObject` **with a resource**: type the ARN of the uploads bucket objects (`arn:aws:s3:::clippy-uploads-<handle>-XXXX/*`). Repeat with the finance bucket.
 3. For each row, read the result and click **Show statement** or the matched policy. Which statement allowed it, or what denied it?
 
